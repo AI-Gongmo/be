@@ -1,9 +1,10 @@
 /* 
- * Copyright (c) SKU K-IO-SK 
+ * Copyright (c) 팀명 
  */
 package com.sku.aigongmo.global.config;
 
 import java.util.Arrays;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

@@ -1,3 +1,6 @@
+/* 
+ * Copyright (c) 팀명 
+ */
 package com.sku.aigongmo.global.response;
 
 import io.swagger.v3.oas.annotations.media.Schema;
