@@ -1,0 +1,24 @@
+version: "3.9"
+
+services:
+  app:
+    # 로컬
+    # image: ${REGISTRY:-ghcr.io/aigongmo/app}:${IMAGE_TAG:-local}
+    image: ${REGISTRY}:${IMAGE_TAG}
+    container_name: app
+    restart: always
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      SPRING_DATASOURCE_URL: ${DB_URL}
+      SPRING_DATASOURCE_USERNAME: ${DB_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      # 추가 환경변수가 있으면 여기에
+      # SPRING_CONFIG_ADDITIONAL_LOCATION 로도 지정 가능
+      SPRING_CONFIG_ADDITIONAL_LOCATION: "file:/app/config/"
+    volumes:
+      # 서브모듈에 있는 prod 설정을 컨테이너에 마운트
+      - ../src/main/resources/application-prod.properties:/app/config/application-prod.properties:ro
+      # 로그 폴더
+      - ./logs:/app/logs
