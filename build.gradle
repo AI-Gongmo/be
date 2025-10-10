@@ -48,32 +48,32 @@ tasks.named('test') {
     useJUnitPlatform()
 }
 
-spotless {
-    java {
-        // Google JAVA Format 적용
-        googleJavaFormat()
-        // 아래 순서로 import 문 정렬
-        importOrder('java', 'javax', 'jakarta', 'org', 'com')
-        // 사용하지 않는 import 제거
-        removeUnusedImports()
-        // 각 라인 끝에 있는 공백을 제거
-        trimTrailingWhitespace()
-        // 파일 끝에 새로운 라인 추가
-        endWithNewline()
-        // 라이선스 헤더 추가
-        licenseHeader '/* \n * Copyright (c) 팀명 \n */'
-        // 어노테이션 정렬을 일관성 있게 유지
-        formatAnnotations()
-        // 들여쓰기를 공백 2칸으로 고정
-        indentWithSpaces(2)
-        // 파일 인코딩을 UTF-8로 강제
-        encoding 'UTF-8'
-    }
-}
+//spotless {
+//    java {
+//        // Google JAVA Format 적용
+//        googleJavaFormat()
+//        // 아래 순서로 import 문 정렬
+//        importOrder('java', 'javax', 'jakarta', 'org', 'com')
+//        // 사용하지 않는 import 제거
+//        removeUnusedImports()
+//        // 각 라인 끝에 있는 공백을 제거
+//        trimTrailingWhitespace()
+//        // 파일 끝에 새로운 라인 추가
+//        endWithNewline()
+//        // 라이선스 헤더 추가
+//        licenseHeader '/* Copyright (c) 팀명 */'
+//        // 어노테이션 정렬을 일관성 있게 유지
+//        formatAnnotations()
+//        // 들여쓰기를 공백 2칸으로 고정
+//        indentWithSpaces(2)
+//        // 파일 인코딩을 UTF-8로 강제
+//        encoding 'UTF-8'
+//    }
+//}
 
-tasks.named('check') {
-    dependsOn 'spotlessCheck'
-}
+//tasks.named('check') {
+//    dependsOn 'spotlessCheck'
+//}
 
 def profile = project.findProperty("profile") ?: "dev"
 

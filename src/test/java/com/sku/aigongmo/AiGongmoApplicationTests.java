@@ -9,5 +9,4 @@ class AiGongmoApplicationTests {
     @Test
     void contextLoads() {
     }
-
 }
