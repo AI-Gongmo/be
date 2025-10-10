@@ -65,7 +65,7 @@ jobs:
             
             cd docker
             # GHCR 로그인 (EC2에서)
-+           echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u "${{ secrets.GHCR_USERNAME }}" --password-stdin
+            echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u "${{ secrets.GHCR_USERNAME }}" --password-stdin
 
             # 컨테이너 갱신
             docker compose --env-file ./.env -f docker-compose.yml pull
