@@ -62,9 +62,12 @@ jobs:
 
             # 이번 커밋으로 배포 태그 고정
             sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=${{ github.sha }}/" docker/.env || true
+            
+            cd docker
+            # GHCR 로그인 (EC2에서)
++           echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u "${{ secrets.GHCR_USERNAME }}" --password-stdin
 
             # 컨테이너 갱신
-            cd docker
             docker compose --env-file ./.env -f docker-compose.yml pull
             docker compose --env-file ./.env -f docker-compose.yml up -d --remove-orphans
 
