@@ -1,0 +1,44 @@
+name: CI - Build & Push to GHCR
+
+on:
+  push:
+    branches: ["main"]   # 필요 시 브랜치 수정
+  workflow_dispatch:      # Actions 탭에서 수동 실행도 가능
+
+permissions:
+  contents: read   # 코드 읽기만 GITHUB_TOKEN으로. 패키지는 PAT로 처리
+
+env:
+  IMAGE: ghcr.io/ai-gongmo/app
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (with submodules)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Build JAR
+        run: ./gradlew --no-daemon clean build -x test
+
+      # ⬇️ PAT로 GHCR 로그인 (GITHUB_TOKEN 아님)
+      - name: Log in to GHCR (PAT)
+        run: echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u "${{ secrets.GHCR_USERNAME }}" --password-stdin
+
+      - name: Build & Tag Docker image
+        run: |
+          docker build -f docker/Dockerfile -t $IMAGE:latest -t $IMAGE:${{ github.sha }} .
+
+      - name: Push Docker image
+        run: |
+          docker push $IMAGE:${{ github.sha }}
+          docker push $IMAGE:latest
