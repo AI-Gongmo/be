@@ -1,12 +1,12 @@
-name: CI - Build & Push to GHCR
+name: CI/CD to EC2 (GHCR via PAT)
 
 on:
   push:
-    branches: ["main"]   # 필요 시 브랜치 수정
-  workflow_dispatch:      # Actions 탭에서 수동 실행도 가능
+    branches: ["main"]
+  workflow_dispatch:
 
 permissions:
-  contents: read   # 코드 읽기만 GITHUB_TOKEN으로. 패키지는 PAT로 처리
+  contents: read   # 패키지 푸시는 PAT로 처리
 
 env:
   IMAGE: ghcr.io/ai-gongmo/app
@@ -30,7 +30,7 @@ jobs:
       - name: Build JAR
         run: ./gradlew --no-daemon clean build -x test
 
-      # ⬇️ PAT로 GHCR 로그인 (GITHUB_TOKEN 아님)
+      # PAT로 GHCR 로그인 (GITHUB_TOKEN 아님)
       - name: Log in to GHCR (PAT)
         run: echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u "${{ secrets.GHCR_USERNAME }}" --password-stdin
 
@@ -42,3 +42,30 @@ jobs:
         run: |
           docker push $IMAGE:${{ github.sha }}
           docker push $IMAGE:latest
+
+  deploy:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            set -e
+            cd ~/app
+            # 최신 소스(서브모듈 포함) 갱신
+            git pull --recurse-submodules
+
+            # 이번 커밋으로 배포 태그 고정
+            sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=${{ github.sha }}/" docker/.env || true
+
+            # 컨테이너 갱신
+            cd docker
+            docker compose --env-file ./.env -f docker-compose.yml pull
+            docker compose --env-file ./.env -f docker-compose.yml up -d --remove-orphans
+
+            # 사용 안 하는 이미지 정리
+            docker image prune -af
