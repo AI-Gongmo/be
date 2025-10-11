@@ -1,97 +1,80 @@
 package com.sku.aigongmo.global.exception;
 
-import com.sku.aigongmo.global.exception.model.BaseErrorCode;
-import com.sku.aigongmo.global.response.BaseResponse;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.support.DefaultMessageSourceResolvable;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.validation.FieldError;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-import java.util.Map;
-import java.util.stream.Collectors;
+import java.net.BindException;
 
-/**
- * 전역 예외를 처리하는 핸들러 클래스. Spring MVC 전역에서 발생하는 예외를 일관된 응답 형식으로 변환한다.
- */
-@Slf4j
 @RestControllerAdvice
+@Slf4j
 public class GlobalExceptionHandler {
 
-    /**
-     * 커스텀 예외(CustomException)를 처리한다.
-     *
-     * @param ex 발생한 CustomException
-     * @return 예외 코드 및 메시지를 포함한 ResponseEntity
-     */
-    @ExceptionHandler(CustomException.class)
-    public ResponseEntity<BaseResponse<Object>> handleCustomException(CustomException ex) {
-        BaseErrorCode errorCode = ex.getErrorCode();
-        log.error("Custom 오류 발생: {}", ex.getMessage());
-        return ResponseEntity.status(errorCode.getStatus())
-                .body(BaseResponse.error(errorCode.getStatus().value(), ex.getMessage()));
-    }
-
-    /**
-     * 요청 본문 검증 실패(MethodArgumentNotValidException)를 처리한다. 유효성 검증에 실패한 필드와 메시지를 로그로 남긴다.
-     *
-     * @param ex 유효성 검증 예외
-     * @return 400 Bad Request 응답
-     */
+    /*
+    javax.validation.Valid or @Validated 으로 binding error 발생시 발생
+    주로 @RequestBody, @RequestPart 어노테이션에서 발생
+    */
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<BaseResponse<Object>> handleValidationException(
-            MethodArgumentNotValidException ex) {
-        Map<String, String> errors =
-                ex.getBindingResult().getFieldErrors().stream()
-                        .collect(
-                                Collectors.toMap(
-                                        FieldError::getField,
-                                        DefaultMessageSourceResolvable::getDefaultMessage,
-                                        (existing, replacement) -> existing));
-        log.warn("Validation 오류 발생: {}", errors);
-        return ResponseEntity.badRequest().body(BaseResponse.error(400, "입력값 검증 실패"));
+    private ResponseEntity<ErrorResponse> handleMethodArgumentNotValidException(MethodArgumentNotValidException e) {
+        log.error("MethodArgumentNotValidException Error", e);
+        ErrorResponse error = ErrorResponse.of(GlobalErrorCode.INVALID_HTTP_MESSAGE_BODY,
+                e.getFieldError().getDefaultMessage());
+        return ResponseEntity.status(error.getHttpStatus()).body(error);
     }
 
-    /**
-     * 잘못된 인자 전달(IllegalArgumentException)을 처리한다.
-     *
-     * @param ex 잘못된 인자 예외
-     * @return 400 Bad Request 응답
-     */
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<BaseResponse<Object>> handleIllegalArgumentException(
-            IllegalArgumentException ex) {
-        log.warn("잘못된 요청 파라미터: {}", ex.getMessage());
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(BaseResponse.error(400, ex.getMessage()));
+    /* binding error 발생시 BindException 발생 */
+    @ExceptionHandler(BindException.class)
+    private ResponseEntity<ErrorResponse> handleBindException(BindException e) {
+        ErrorResponse error = ErrorResponse.of(GlobalErrorCode.INVALID_HTTP_MESSAGE_BODY);
+        return ResponseEntity.status(error.getHttpStatus()).body(error);
     }
 
-    /**
-     * 예기치 못한 모든 일반 예외(Exception)를 처리한다. 내부 서버 오류로 간주한다.
-     *
-     * @param ex 발생한 예외
-     * @return 500 Internal Server Error 응답
-     */
+    /* enum type 일치하지 않아 binding 못할 경우 발생 */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    private ResponseEntity<ErrorResponse> handleMethodArgumentTypeMismatchException(
+            MethodArgumentTypeMismatchException e) {
+        log.error("MethodArgumentTypeMismatchException Error", e);
+        ErrorResponse error = ErrorResponse.of(GlobalErrorCode.INVALID_HTTP_MESSAGE_BODY);
+        return ResponseEntity.status(error.getHttpStatus()).body(error);
+    }
+
+    /* 지원하지 않은 HTTP method 호출 할 경우 발생 */
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    private ResponseEntity<ErrorResponse> handleHttpRequestMethodNotSupportedException(
+            HttpRequestMethodNotSupportedException e) {
+        log.error("HttpRequestMethodNotSupportedException Error", e);
+        ErrorResponse error = ErrorResponse.of(GlobalErrorCode.UNSUPPORTED_HTTP_METHOD);
+        return ResponseEntity.status(error.getHttpStatus()).body(error);
+    }
+
+    /* request 값을 읽을 수 없을 때 발생 */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    protected ResponseEntity<ErrorResponse> handleHttpMessageNotReadableException(HttpMessageNotReadableException e) {
+        log.error("HttpMessageNotReadableException error", e);
+        ErrorResponse error = ErrorResponse.of(GlobalErrorCode.BAD_REQUEST_ERROR);
+        return ResponseEntity.status(error.getHttpStatus()).body(error);
+    }
+
+    /* 비지니스 로직 에러 */
+    @ExceptionHandler(BaseException.class)
+    private ResponseEntity<ErrorResponse> handleBusinessException(BaseException e) {
+        log.error("BusinessError ");
+        log.error(e.getErrorCode().getMessage());
+        ErrorResponse error = ErrorResponse.of(e.getErrorCode());
+        return ResponseEntity.status(error.getHttpStatus()).body(error);
+    }
+
+    /* 나머지 예외 처리 */
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<BaseResponse<Object>> handleException(Exception ex) {
-        log.error("Server 오류 발생: ", ex);
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(BaseResponse.error(500, "예상치 못한 서버 오류가 발생했습니다."));
+    private ResponseEntity<ErrorResponse> handleException(Exception e) {
+        log.error("Exception Error ", e);
+        ErrorResponse error = ErrorResponse.of(GlobalErrorCode.SERVER_ERROR);
+        return ResponseEntity.status(error.getHttpStatus()).body(error);
     }
 
-    /**
-     * NullPointerException을 처리한다. 서버 내부 로직 오류로 간주한다.
-     *
-     * @param ex NullPointerException
-     * @return 500 Internal Server Error 응답
-     */
-    @ExceptionHandler(NullPointerException.class)
-    public ResponseEntity<BaseResponse<Object>> handleNullPointerException(NullPointerException ex) {
-        log.error("NullPointerException 발생: ", ex);
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(BaseResponse.error(500, "서버 내부 처리 중 오류가 발생했습니다."));
-    }
 }

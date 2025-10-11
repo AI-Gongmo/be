@@ -1,37 +1,32 @@
 package com.sku.aigongmo.global.response;
 
-import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.AllArgsConstructor;
+import com.sku.aigongmo.global.exception.BaseErrorCode;
 import lombok.Getter;
-import lombok.NoArgsConstructor;
+import lombok.RequiredArgsConstructor;
+import lombok.ToString;
+
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 @Getter
-@AllArgsConstructor
-@NoArgsConstructor
-@Schema(title = "BaseResponse DTO", description = "공통 API 응답 형식")
-public class BaseResponse<T> {
+@ToString
+@RequiredArgsConstructor
+public class BaseResponse {
 
-    @Schema(description = "요청 성공 여부", example = "true")
-    private boolean success;
+    private final String timestamp = LocalDateTime.now().format(DateTimeFormatter.ISO_DATE_TIME);
+    private final Boolean isSuccess;
+    private final String code;
+    private final String message;
 
-    @Schema(description = "HTTP 상태 코드", example = "200")
-    private int code;
-
-    @Schema(description = "응답 메시지", example = "요청이 성공적으로 처리되었습니다.")
-    private String message;
-
-    @Schema(description = "응답 데이터")
-    private T data;
-
-    public static <T> BaseResponse<T> success(T data) {
-        return new BaseResponse<>(true, 200, "요청이 성공적으로 처리되었습니다.", data);
+    public static BaseResponse of(Boolean isSuccess, BaseErrorCode errorCode) {
+        return new BaseResponse(isSuccess, errorCode.getCode(), errorCode.getMessage());
     }
 
-    public static <T> BaseResponse<T> success(int code, String message, T data) {
-        return new BaseResponse<>(true, code, message, data);
+    public static BaseResponse of(Boolean isSuccess, BaseErrorCode errorCode, String message) {
+        return new BaseResponse(isSuccess, errorCode.getCode(), message);
     }
 
-    public static <T> BaseResponse<T> error(int code, String message) {
-        return new BaseResponse<>(false, code, message, null);
+    public static BaseResponse of(Boolean isSuccess, String code, String message) {
+        return new BaseResponse(isSuccess, code, message);
     }
 }
